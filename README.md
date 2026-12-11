@@ -91,9 +91,27 @@ SAVE_API_URL=https://<url-id>.lambda-url.us-east-1.on.aws/
 - `BEDROCK_API_URL`: endpoint que genera las preguntas. Obligatorio.
 - `SAVE_API_URL`: endpoint que guarda y lee las sesiones. Sin él el quiz funciona, pero no se guarda nada y el dashboard avisa que el guardado no está configurado.
 
-Estas URLs salen de los outputs del stack del backend. Si redespliegas y cambian, actualiza `.env`.
+Estas URLs salen de los outputs del stack del backend (`FunctionUrl` y `SaveFunctionUrl`). Si redespliegas y cambian, actualízalas.
 
-`.env` se lee con `fetch`, así que la app debe servirse por HTTP (no funciona abriendo `index.html` con `file://`). Mantén `.env` fuera de git. Si publicas el sitio estático, `.env` se sube junto con él y cualquiera puede descargarlo. Las URLs también se ven en la pestaña Network del navegador.
+La app busca primero `config.json` (así funciona publicada) y, si no existe, lee `.env` (desarrollo local). Ambos archivos están en `.gitignore`. Se leen con `fetch`, así que la app debe servirse por HTTP (no funciona abriendo `index.html` con `file://`). Las URLs también se ven en la pestaña Network del navegador.
+
+### Despliegue en AWS Amplify Hosting
+
+Amplify no sirve archivos que empiezan por punto (`/.env` responde 403), por eso el build genera `config.json`.
+
+1. En *Hosting → Environment variables* crea `BEDROCK_API_URL` y `SAVE_API_URL` con los valores de los outputs del stack.
+2. En *Build settings* usa:
+
+| Campo | Valor |
+|-------|-------|
+| Root directory | `./` |
+| Install command | vacío |
+| Build command | `printf '{"BEDROCK_API_URL":"%s","SAVE_API_URL":"%s"}' "$BEDROCK_API_URL" "$SAVE_API_URL" > config.json` |
+| Output directory | `./` |
+
+3. Despliega y comprueba que `https://<tu-dominio>/config.json` muestra las dos URLs.
+
+El repo incluye un `amplify.yml` equivalente para quien prefiera configurar el build desde el repositorio.
 
 ## Ejecutar localmente
 

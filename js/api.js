@@ -1,21 +1,31 @@
-// ─── Bedrock via Lambda Function URL ───────────────────────────
-// Lee BEDROCK_API_URL del archivo .env servido junto a index.html (requiere servidor HTTP).
+// ─── Configuración (URLs del backend) ──────────────────────────────────────────
+// Publicado (Amplify): el build genera config.json con las variables de entorno.
+// Local: se lee .env (requiere servidor HTTP; ver README).
 async function loadEnv() {
   if (BEDROCK_API_URL && SAVE_API_URL) return;
-  let text;
+  const clean = v => String(v || '').trim().replace(/^["']|["']$/g, '');
+  let cfg = null;
   try {
-    const res = await fetch('.env', { cache: 'no-store' });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    text = await res.text();
-  } catch (e) {
-    throw new Error(`No se pudo leer .env (${e.message}). Crea .env a partir de .env.example y sirve la app por HTTP.`);
+    const res = await fetch('config.json', { cache: 'no-store' });
+    const type = res.headers.get('content-type') || '';
+    if (res.ok && type.includes('json')) cfg = await res.json();
+  } catch {}
+  if (!cfg) {
+    let text;
+    try {
+      const res = await fetch('.env', { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      text = await res.text();
+    } catch (e) {
+      throw new Error(`No se pudo leer config.json ni .env (${e.message}). Revisa la configuración y sirve la app por HTTP.`);
+    }
+    const pick = name => (text.match(new RegExp(`^\\s*${name}\\s*=\\s*(\\S+)\\s*$`, 'm')) || [])[1];
+    cfg = { BEDROCK_API_URL: pick('BEDROCK_API_URL'), SAVE_API_URL: pick('SAVE_API_URL') };
   }
-  const match = text.match(/^\s*BEDROCK_API_URL\s*=\s*(\S+)\s*$/m);
-  if (!match) throw new Error('Falta BEDROCK_API_URL en .env.');
-  BEDROCK_API_URL = match[1].replace(/^["']|["']$/g, '');
+  if (!clean(cfg.BEDROCK_API_URL)) throw new Error('Falta BEDROCK_API_URL en .env o config.json.');
+  BEDROCK_API_URL = clean(cfg.BEDROCK_API_URL);
   // SAVE_API_URL es opcional: sin ella el quiz funciona y solo se omite el guardado.
-  const saveMatch = text.match(/^\s*SAVE_API_URL\s*=\s*(\S+)\s*$/m);
-  SAVE_API_URL = saveMatch ? saveMatch[1].replace(/^["']|["']$/g, '') : '';
+  SAVE_API_URL = clean(cfg.SAVE_API_URL);
 }
 
 async function callBedrock(domainId, numQ, difficulty = DEFAULT_DIFFICULTY) {
