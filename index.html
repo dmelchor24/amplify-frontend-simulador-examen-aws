@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AWS Solutions Architect Associate — Examen</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏗️</text></svg>" />
+
+  <!-- Fuentes Google (design system: Space Grotesk, Inter, IBM Plex Mono) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet" />
+
+  <!-- Script anti-flash: aplica el tema guardado antes de pintar -->
+  <script>
+    (function() {
+      var t = localStorage.getItem('color-theme');
+      if (!t) t = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+      if (t === 'light') document.documentElement.classList.add('theme-light');
+    })();
+  </script>
+
+  <link rel="stylesheet" href="css/styles.css" />
+
+</head>
+<body>
+
+<!-- ── Header ── -->
+<header class="header">
+  <div class="logo">
+    <span>AWS Solutions Architect Associate</span>
+    <span class="logo-badge">Examenes de práctica</span>
+  </div>
+  <div class="header-right">
+    <nav class="nav-tabs">
+      <button class="nav-tab active" data-tab="study">📖 Estudio</button>
+      <button class="nav-tab" data-tab="progress">📊 Progreso</button>
+    </nav>
+    <button id="themeToggle" class="theme-toggle" aria-label="Cambiar tema" title="Cambiar tema"></button>
+  </div>
+</header>
+
+<main class="main">
+
+  <!-- ══════════ STUDY TAB ══════════ -->
+  <div id="tab-study" class="tab-panel active">
+
+    <!-- Domain selector -->
+    <div>
+      <div class="domain-label-text">SELECCIONA UN DOMINIO</div>
+      <div class="domain-row" id="domain-row"></div>
+      <div class="domain-title-text" id="domain-title"></div>
+    </div>
+
+    <!-- Quiz config -->
+    <div id="quiz-config-section" class="card hidden" style="margin-top:20px; width: fit-content;">
+      <div class="gap-row" style="margin-bottom:14px;">
+        <span class="config-label">Nivel:</span>
+        <div class="diff-group" role="group" aria-label="Nivel de dificultad">
+          <button type="button" class="diff-btn" data-level="easy"   aria-pressed="false" onclick="selectDifficulty('easy')">Fácil</button>
+          <button type="button" class="diff-btn selected" data-level="medium" aria-pressed="true" onclick="selectDifficulty('medium')">Medio</button>
+          <button type="button" class="diff-btn" data-level="hard"   aria-pressed="false" onclick="selectDifficulty('hard')">Difícil</button>
+        </div>
+      </div>
+      <div class="gap-row">
+        <span class="config-label">Preguntas:</span>
+        <input class="config-input" type="number" id="num-q" min="1" max="20" step="1" value="10" onkeydown="return event.key!=='.'&&event.key!==','&&event.key!=='-'&&!(event.key==='0'&&(this.value===''||this.selectionStart===0))" />
+        <button class="btn btn-primary" id="btn-quiz" onclick="generateQuiz()">🎯 Iniciar Examen</button>
+      </div>
+    </div>
+
+    <!-- Quiz section -->
+    <div id="quiz-section" class="hidden">
+      <div class="card">
+        <div class="question-header">
+          <span class="q-counter" id="q-counter">Pregunta 1 de 10</span>
+          <div class="timer-row">
+            <span class="timer-icon">⏱</span>
+            <span class="quiz-timer" id="quiz-timer">00:00</span>
+            <button class="btn btn-ghost btn-sm btn-cancel" onclick="cancelQuiz()">✕ Cancelar</button>
+          </div>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="q-progress"></div></div>
+        <div class="question-text" id="q-text"></div>
+        <div class="options" id="q-options"></div>
+        <div class="next-row hidden" id="next-row">
+          <button class="btn btn-primary" id="btn-next" onclick="nextQuestion()">Siguiente →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Score section -->
+    <div id="score-section" class="card hidden">
+      <div class="score-card">
+        <div class="score-big" id="score-pct">0%</div>
+        <div class="score-label" id="score-label">Resultado</div>
+        <div class="score-breakdown">
+          <div class="score-stat">
+            <div class="score-stat-n good" id="score-correct">0</div>
+            <div class="score-stat-l">correctas</div>
+          </div>
+          <div class="score-stat">
+            <div class="score-stat-n bad" id="score-wrong">0</div>
+            <div class="score-stat-l">incorrectas</div>
+          </div>
+        </div>
+        <div class="score-actions">
+          <button class="btn btn-primary" id="btn-new-quiz" onclick="generateQuiz()">🔄 Nuevo Quiz</button>
+          <button class="btn btn-ghost" id="btn-exit" onclick="exitToDomains()">🚪 Salir</button>
+        </div>
+        <button class="btn btn-ghost btn-csv" onclick="downloadCSV()">⬇ Descargar cuestionario CSV</button>
+      </div>
+    </div>
+
+    <!-- Empty state (arranca oculto; JS lo muestra tras renderizar los chips) -->
+    <div id="empty-state" class="empty hidden" style="margin-top:40px;">
+      <div class="empty-icon">🎓</div>
+      <div class="empty-text">Prepárate para el AWS Solutions Architect Associate</div>
+      <div class="empty-sub">Selecciona un dominio para comenzar</div>
+    </div>
+
+  </div><!-- /tab-study -->
+
+  <!-- ══════════ PROGRESS TAB ══════════ -->
+  <div id="tab-progress" class="tab-panel">
+    <div class="card">
+      <div class="card-title">📊 Tu Progreso</div>
+      <div class="card-sub">Resumen de tus sesiones. Toca un dominio para ver su detalle.</div>
+      <div class="diff-group" id="progress-filter" role="group" aria-label="Filtrar por nivel" style="margin-bottom:18px;"></div>
+      <div id="progress-list"></div>
+    </div>
+  </div>
+
+</main>
+
+<!-- Toast -->
+<div class="toast hidden" id="toast"></div>
+
+<!-- Confirm modal (reemplaza window.confirm) -->
+<div class="modal-overlay hidden" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+  <div class="modal-box">
+    <div class="modal-icon" id="confirm-icon">🚪</div>
+    <div class="modal-title" id="confirm-title">AWS Solutions Architect Associate</div>
+    <div class="modal-sub" id="confirm-message"></div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" id="confirm-cancel">Seguir con el quiz</button>
+      <button class="btn btn-ghost btn-danger" id="confirm-ok">Sí, cancelar</button>
+    </div>
+  </div>
+</div>
+<!-- Time-up modal -->
+<div class="modal-overlay hidden" id="timeup-modal">
+  <div class="modal-box">
+    <div class="modal-icon">⏰</div>
+    <div class="modal-title">¡Tiempo agotado!</div>
+    <div class="modal-sub">¿Qué deseas hacer?</div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" onclick="renewTime()">🔄 Renovar tiempo</button>
+      <button class="btn btn-ghost" onclick="finishFromModal()">📊 Ver resultado</button>
+    </div>
+  </div>
+</div>
+
+<!-- Scripts: load order matters (config → state → storage → api → ui → quiz → theme → app) -->
+<script src="js/config.js"></script>
+<script src="js/state.js"></script>
+<script src="js/api.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/dashboard.js"></script>
+<script src="js/quiz.js"></script>
+<script src="js/theme.js"></script>
+<script src="js/app.js"></script>
+
+</body>
+</html>

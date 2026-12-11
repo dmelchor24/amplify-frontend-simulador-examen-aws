@@ -1,0 +1,19 @@
+# URLs del backend
+.env
+.env.*
+!.env.example
+
+# SAM / AWS
+.aws-sam/
+samconfig.toml
+
+# macOS
+.DS_Store
+
+# Editores
+.idea/
+.vscode/
+
+# Dependencias y logs
+node_modules/
+*.log

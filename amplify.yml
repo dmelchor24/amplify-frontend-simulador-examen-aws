@@ -1,0 +1,14 @@
+version: 1
+frontend:
+  phases:
+    build:
+      commands:
+        # Sitio estático sin build: solo se genera .env con las variables definidas en la consola de Amplify.
+        - test -n "$BEDROCK_API_URL" || (echo "Falta la variable BEDROCK_API_URL en Amplify" && exit 1)
+        - echo "BEDROCK_API_URL=$BEDROCK_API_URL" > .env
+        - echo "SAVE_API_URL=$SAVE_API_URL" >> .env
+  artifacts:
+    baseDirectory: /
+    files:
+      - '**/*'
+      - '.env'
